@@ -29,17 +29,53 @@
 
     reverse_proxy {args.0} {
         header_up X-Forwarded-Port 443
+	#header_up Host {host} # redundant
+        #header_up X-Real-IP {remote}
+        #header_up X-Forwarded-For {remote}  # redundant
+        #header_up X-Forwarded-Port {server_port} # redundant
+        #header_up X-Forwarded-Proto {scheme}
+	#header_up X-CSRFToken {http.request.header.CSRFToken}
+	
+	transport http {
+            read_timeout 90s
+            write_timeout 90s
+            dial_timeout 20s
+
+        }
+
     }
 
     
 }
 
-staging.teak.talentsprint.com{$default_site_port}, preview.staging.teak.talentsprint.com{$default_site_port} {
+{
+    auto_https disable_redirects
+}
+
+#Common Headers
+(headers_common) {
+ 	header {
+                Content-Security-Policy "default-src 'self' *.talentsprint.com *.iitk.ac.in *.iimu.ac.in; style-src 'self' 'unsafe-inline' *.talentsprint.com *.iitk.ac.in *.iimu.ac.in fonts.googleapis.com fonts.gstatic.com *.cloudflare.com *.jquery.com *.datatables.net talentsprint.com cdn.jsdelivr.net client.crisp.chat; script-src 'self' 'unsafe-inline' 'unsafe-eval' *.zdassets.com *.talentsprint.com *.iitk.ac.in *.iimu.ac.in *.hotjar.com cdn.jsdelivr.net *.googleapis.com *.cloudflare.com *.youtube.com *.jquery.com *.datatables.net client.crisp.chat; img-src 'self' logos.openedx.org *.anychart.com *.talentsprint.com *.iitk.ac.in *.iimu.ac.in *.ytimg.com *.crisp.chat data:; connect-src 'self' *.youtube.com *.talentsprint.com *.iitk.ac.in *.iimu.ac.in cdn.jsdelivr.net *.linodeobjects.com *.crisp.chat wss://client.relay.crisp.chat; upgrade-insecure-requests; block-all-mixed-content; media-src 'self' *.youtube.com blob: *.talentsprint.com *.iitk.ac.in *.iimu.ac.in *.linodeobjects.com; font-src 'self' *.talentsprint.com *.iitk.ac.in *.iimu.ac.in fonts.googleapis.com fonts.gstatic.com cdn.jsdelivr.net *.cloudflare.com *.zdassests.com *.crisp.chat data:; frame-src 'self' blob: talentsprint.com *.talentsprint.com *.iitk.ac.in *.iimu.ac.in *.google.com *.youtube.com *.math.lamar.edu talentsprint.proctoring.app; worker-src 'self' blob: *.talentsprint.com *.iitk.ac.in *.iimu.ac.in; object-src 'self' *.talentsprint.com *.iitk.ac.in *.iimu.ac.in tutorial.math.lamar.edu talentsprint.proctoring.app; frame-ancestors 'self' talentsprint.com *.talentsprint.com ipearl.ai *.ipearl.ai"
+		Strict-Transport-Security "max-age=31536000; includeSubDomains; preload" 
+		X-Content-Type-Options nosniff
+                X-XSS-Protection "1, mode=block"
+                Referrer-Policy "strict-origin-when-cross-origin"
+                Cache-Control "private, max-age=3600 must-revalidate"
+                Permissions-Policy "accelerometer=(self \"https://talentsprint.com\" \"https://ipearl.ai\"), autoplay=(self \"https://talentsprint.com\" \"https://ipearl.ai\"), camera=(self \"https://talentsprint.com\" \"https://ipearl.ai\"), display-capture=(self \"https://talentsprint.com\" \"https://ipearl.ai\"), encrypted-media=(self \"https://talentsprint.com\" \"https://ipearl.ai\"), fullscreen=(self \"https://talentsprint.com\" \"https://ipearl.ai\"), geolocation=(self \"https://talentsprint.com\" \"https://ipearl.ai\"), gyroscope=(self \"https://talentsprint.com\" \"https://ipearl.ai\"), magnetometer=(self \"https://talentsprint.com\" \"https://ipearl.ai\"), microphone=(self \"https://talentsprint.com\" \"https://ipearl.ai\"), midi=(self \"https://talentsprint.com\" \"https://ipearl.ai\"), payment=(self \"https://talentsprint.com\" \"https://ipearl.ai\"), picture-in-picture=(self \"https://talentsprint.com\" \"https://ipearl.ai\"), publickey-credentials-get=(self \"https://talentsprint.com\" \"https://ipearl.ai\"), usb=(self \"https://talentsprint.com\" \"https://ipearl.ai\"), xr-spatial-tracking=(self \"https://talentsprint.com\" \"https://ipearl.ai\")"
+                Server "";
+  	}
+}
+
+staging.teak.talentsprint.com{$default_site_port}, ipearl2.talentsprint.com{$default_site_port} {
     @favicon_matcher {
         path_regexp ^/favicon.ico$
     }
-    rewrite @favicon_matcher /theming/asset/images/favicon.ico
-
+    rewrite @favicon_matcher /theming/asset/images/favicon.ico 
+    
+    handle_path /swagger.json {
+        respond 404
+    }
+    
     reverse_proxy /learner-dashboard* mfe:8002
     reverse_proxy /authn/* mfe:8002
     reverse_proxy /learning* mfe:8002
@@ -58,16 +94,17 @@ staging.teak.talentsprint.com{$default_site_port}, preview.staging.teak.talentsp
             max_size 1MB
         }
     }
-
-    import proxy "lms:8000"
-
     
-
+    
+    import proxy "lms:8000"
+   
     handle_path /* {
         request_body {
-            max_size 4MB
+            max_size 250M
         }
     }
+    
+    import headers_common
 }
 
 studio.staging.teak.talentsprint.com{$default_site_port} {
@@ -76,22 +113,20 @@ studio.staging.teak.talentsprint.com{$default_site_port} {
     }
     rewrite @favicon_matcher /theming/asset/images/favicon.ico
 
-    import proxy "cms:8000"
+    handle_path /swagger.json {
+        respond 404
+    }
 
-    
+    import proxy "cms:8000"
 
     handle_path /* {
         request_body {
             max_size 250MB
         }
     }
+	
+    import headers_common
 }
-
-
-meilisearch.staging.teak.talentsprint.com{$default_site_port} {
-    import proxy "meilisearch:7700"
-}
-
 
 #staging.teak.talentsprint.com{$default_site_port} {
 #    redir / https://staging.teak.talentsprint.com
@@ -99,9 +134,11 @@ meilisearch.staging.teak.talentsprint.com{$default_site_port} {
 #        max_size 2MB
 #    }
 #    import proxy "mfe:8002"
-    
 #}
 # Notes
 notes.staging.teak.talentsprint.com{$default_site_port} {
     import proxy "notes:8000"
+    import headers_common
+
 }
+

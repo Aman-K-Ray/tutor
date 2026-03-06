@@ -164,6 +164,14 @@ warnings.filterwarnings("ignore", category=RemovedInDjango51Warning)
 # DeprecationWarning: 'imghdr' is deprecated and slated for removal in Python 3.13
 warnings.filterwarnings("ignore", category=DeprecationWarning, module="pgpy.constants")
 
+warnings.filterwarnings("ignore", category=DeprecationWarning, module="wiki.plugins.links.wiki_plugin")
+warnings.filterwarnings("ignore", category=DeprecationWarning, module="boto.plugin")
+warnings.filterwarnings("ignore", category=DeprecationWarning, module="botocore.vendored.requests.packages.urllib3._collections")
+warnings.filterwarnings("ignore", category=DeprecationWarning, module="pkg_resources")
+warnings.filterwarnings("ignore", category=DeprecationWarning, module="fs")
+warnings.filterwarnings("ignore", category=DeprecationWarning, module="fs.opener")
+SILENCED_SYSTEM_CHECKS = ["2_0.W001", "fields.W903"]
+
 # Email
 EMAIL_USE_SSL = False
 # Forward all emails from edX's Automated Communication Engine (ACE) to django.
@@ -173,6 +181,8 @@ ACE_CHANNEL_TRANSACTIONAL_EMAIL = "django_email"
 EMAIL_FILE_PATH = "/tmp/openedx/emails"
 
 # Language/locales
+LOCALE_PATHS.append("/openedx/locale/contrib/locale")
+LOCALE_PATHS.append("/openedx/locale/user/locale")
 LANGUAGE_COOKIE_NAME = "openedx-language-preference"
 
 # Allow the platform to include itself in an iframe
@@ -225,8 +235,7 @@ FEATURES["ENABLE_CORS_HEADERS"] = True
 CORS_ALLOW_CREDENTIALS = True
 CORS_ORIGIN_ALLOW_ALL = False
 CORS_ALLOW_INSECURE = False
-# Note: CORS_ALLOW_HEADERS is intentionally not defined here, because it should
-# be consistent across deployments, and is therefore set in edx-platform.
+CORS_ALLOW_HEADERS = corsheaders_default_headers + ('use-jwt-cookie',)
 
 # Add your MFE and third-party app domains here
 CORS_ORIGIN_WHITELIST = []
@@ -315,7 +324,7 @@ FEATURES["ENABLE_COURSEWARE_SEARCH"] = True
 FEATURES["ENABLE_DASHBOARD_SEARCH"] = True
 
 # Create folders if necessary
-for folder in [DATA_DIR, LOG_DIR, MEDIA_ROOT, STATIC_ROOT, ORA2_FILEUPLOAD_ROOT]:
+for folder in [DATA_DIR, LOG_DIR, MEDIA_ROOT, STATIC_ROOT_BASE, ORA2_FILEUPLOAD_ROOT]:
     if not os.path.exists(folder):
         os.makedirs(folder, exist_ok=True)
 
@@ -354,10 +363,12 @@ LOGIN_REDIRECT_WHITELIST.append(CMS_BASE)
 MEILISEARCH_PUBLIC_URL = "https://meilisearch.staging.teak.talentsprint.com:7700"
 
 # Session cookie
-SESSION_COOKIE_DOMAIN = "staging.teak.talentsprint.com"
+#SESSION_COOKIE_DOMAIN = "staging.teak.talentsprint.com"
+SESSION_COOKIE_DOMAIN = ""
 SESSION_COOKIE_SECURE = False
 CSRF_COOKIE_SECURE = False
 SESSION_COOKIE_SAMESITE = "Lax"
+SESSION_COOKIE_NAME = "sessionid"
 
 # CMS authentication
 IDA_LOGOUT_URI_LIST.append("http://studio.staging.teak.talentsprint.com:8001/logout/")
@@ -393,7 +404,7 @@ MFE_CONFIG = {
     "MARKETING_SITE_BASE_URL": "http://staging.teak.talentsprint.com:8000",
     "PASSWORD_RESET_SUPPORT_LINK": "mailto:support@talentsprint.com",
     "REFRESH_ACCESS_TOKEN_ENDPOINT": "http://staging.teak.talentsprint.com:8000/login_refresh",
-    "SITE_NAME": "Teak - Edx",
+    "SITE_NAME": "TalentSprint",
     "STUDIO_BASE_URL": "http://studio.staging.teak.talentsprint.com:8001",
     "USER_INFO_COOKIE_NAME": "user-info",
     "ACCESS_TOKEN_COOKIE_NAME": "edx-jwt-cookie-header-payload",
@@ -410,15 +421,15 @@ MFE_CONFIG["DISABLE_ENTERPRISE_LOGIN"] = True
 ACCOUNT_MICROFRONTEND_URL = "http://staging.teak.talentsprint.com:1997/account/"
 MFE_CONFIG["ACCOUNT_SETTINGS_URL"] = ACCOUNT_MICROFRONTEND_URL
 
-
-
-MFE_CONFIG["COURSE_AUTHORING_MICROFRONTEND_URL"] = "http://staging.teak.talentsprint.com:2001/authoring"
 MFE_CONFIG["ENABLE_ASSETS_PAGE"] = "true"
 MFE_CONFIG["ENABLE_HOME_PAGE_COURSE_API_V2"] = "true"
 MFE_CONFIG["ENABLE_PROGRESS_GRAPH_SETTINGS"] = "true"
 MFE_CONFIG["ENABLE_TAGGING_TAXONOMY_PAGES"] = "true"
 MFE_CONFIG["ENABLE_UNIT_PAGE"] = "true"
 MFE_CONFIG["MEILISEARCH_ENABLED"] = "true"
+MFE_CONFIG["ENABLE_NEW_EDITOR_PAGES"] = True
+MFE_CONFIG["ENABLE_PROGRESS_GRAPH_SETTINGS"] = True
+MFE_CONFIG["COURSE_AUTHORING_MICROFRONTEND_URL"] = "http://staging.teak.talentsprint.com:2001/course-authoring"
 
 
 
@@ -433,7 +444,7 @@ WRITABLE_GRADEBOOK_URL = "http://staging.teak.talentsprint.com:1994/gradebook"
 
 
 LEARNER_HOME_MICROFRONTEND_URL = "http://staging.teak.talentsprint.com:1996/learner-dashboard/"
-
+CUSTOM_ADMIN_DASHBOARD_URL = "http://staging.teak.talentsprint.com:2003/cfad/"
 
 
 LEARNING_MICROFRONTEND_URL = "http://staging.teak.talentsprint.com:2000/learning"
@@ -461,11 +472,6 @@ CORS_ORIGIN_WHITELIST.append("http://staging.teak.talentsprint.com:1999")
 LOGIN_REDIRECT_WHITELIST.append("staging.teak.talentsprint.com:1999")
 CSRF_TRUSTED_ORIGINS.append("http://staging.teak.talentsprint.com:1999")
 
-# authoring MFE
-CORS_ORIGIN_WHITELIST.append("http://staging.teak.talentsprint.com:2001")
-LOGIN_REDIRECT_WHITELIST.append("staging.teak.talentsprint.com:2001")
-CSRF_TRUSTED_ORIGINS.append("http://staging.teak.talentsprint.com:2001")
-
 # account MFE
 CORS_ORIGIN_WHITELIST.append("http://staging.teak.talentsprint.com:1997")
 LOGIN_REDIRECT_WHITELIST.append("staging.teak.talentsprint.com:1997")
@@ -475,6 +481,11 @@ CSRF_TRUSTED_ORIGINS.append("http://staging.teak.talentsprint.com:1997")
 CORS_ORIGIN_WHITELIST.append("http://staging.teak.talentsprint.com:1984")
 LOGIN_REDIRECT_WHITELIST.append("staging.teak.talentsprint.com:1984")
 CSRF_TRUSTED_ORIGINS.append("http://staging.teak.talentsprint.com:1984")
+
+# course-authoring MFE
+CORS_ORIGIN_WHITELIST.append("http://staging.teak.talentsprint.com:2001")
+LOGIN_REDIRECT_WHITELIST.append("staging.teak.talentsprint.com:2001")
+CSRF_TRUSTED_ORIGINS.append("http://staging.teak.talentsprint.com:2001")
 
 # discussions MFE
 CORS_ORIGIN_WHITELIST.append("http://staging.teak.talentsprint.com:2002")
@@ -490,6 +501,12 @@ CSRF_TRUSTED_ORIGINS.append("http://staging.teak.talentsprint.com:1994")
 CORS_ORIGIN_WHITELIST.append("http://staging.teak.talentsprint.com:1996")
 LOGIN_REDIRECT_WHITELIST.append("staging.teak.talentsprint.com:1996")
 CSRF_TRUSTED_ORIGINS.append("http://staging.teak.talentsprint.com:1996")
+
+# custom admin-dashboard MFE
+CORS_ORIGIN_WHITELIST.append("http://staging.teak.talentsprint.com:2003")
+LOGIN_REDIRECT_WHITELIST.append("staging.teak.talentsprint.com:2003")
+CSRF_TRUSTED_ORIGINS.append("http://staging.teak.talentsprint.com:2003")
+
 
 # learning MFE
 CORS_ORIGIN_WHITELIST.append("http://staging.teak.talentsprint.com:2000")

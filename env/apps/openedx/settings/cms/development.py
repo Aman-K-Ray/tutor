@@ -2,6 +2,18 @@
 import os
 from cms.envs.devstack import *
 
+LMS_BASE = "staging.teak.talentsprint.com:8000"
+LMS_ROOT_URL = "http://" + LMS_BASE
+
+CMS_BASE = "studio.staging.teak.talentsprint.com:8001"
+CMS_ROOT_URL = "http://" + CMS_BASE
+
+# Authentication
+SOCIAL_AUTH_EDX_OAUTH2_KEY = "cms-sso-dev"
+SOCIAL_AUTH_EDX_OAUTH2_PUBLIC_URL_ROOT = LMS_ROOT_URL
+
+FEATURES["PREVIEW_LMS_BASE"] = "preview.staging.teak.talentsprint.com:8000"
+
 ####### Settings common to LMS and CMS
 import json
 import os
@@ -156,13 +168,17 @@ LOGGING["loggers"]["blockstore.apps.bundles.storage"] = {"handlers": ["console"]
 # These warnings are visible in simple commands and init tasks
 import warnings
 
-# REMOVE-AFTER-V20: check if we can remove these lines after upgrade.
 from django.utils.deprecation import RemovedInDjango50Warning, RemovedInDjango51Warning
-# RemovedInDjango5xWarning: 'xxx' is deprecated. Use 'yyy' in 'zzz' instead.
 warnings.filterwarnings("ignore", category=RemovedInDjango50Warning)
 warnings.filterwarnings("ignore", category=RemovedInDjango51Warning)
-# DeprecationWarning: 'imghdr' is deprecated and slated for removal in Python 3.13
-warnings.filterwarnings("ignore", category=DeprecationWarning, module="pgpy.constants")
+
+warnings.filterwarnings("ignore", category=DeprecationWarning, module="wiki.plugins.links.wiki_plugin")
+warnings.filterwarnings("ignore", category=DeprecationWarning, module="boto.plugin")
+warnings.filterwarnings("ignore", category=DeprecationWarning, module="botocore.vendored.requests.packages.urllib3._collections")
+warnings.filterwarnings("ignore", category=DeprecationWarning, module="pkg_resources")
+warnings.filterwarnings("ignore", category=DeprecationWarning, module="fs")
+warnings.filterwarnings("ignore", category=DeprecationWarning, module="fs.opener")
+SILENCED_SYSTEM_CHECKS = ["2_0.W001", "fields.W903"]
 
 # Email
 EMAIL_USE_SSL = False
@@ -173,6 +189,8 @@ ACE_CHANNEL_TRANSACTIONAL_EMAIL = "django_email"
 EMAIL_FILE_PATH = "/tmp/openedx/emails"
 
 # Language/locales
+LOCALE_PATHS.append("/openedx/locale/contrib/locale")
+LOCALE_PATHS.append("/openedx/locale/user/locale")
 LANGUAGE_COOKIE_NAME = "openedx-language-preference"
 
 # Allow the platform to include itself in an iframe
@@ -225,8 +243,7 @@ FEATURES["ENABLE_CORS_HEADERS"] = True
 CORS_ALLOW_CREDENTIALS = True
 CORS_ORIGIN_ALLOW_ALL = False
 CORS_ALLOW_INSECURE = False
-# Note: CORS_ALLOW_HEADERS is intentionally not defined here, because it should
-# be consistent across deployments, and is therefore set in edx-platform.
+CORS_ALLOW_HEADERS = corsheaders_default_headers + ('use-jwt-cookie',)
 
 # Add your MFE and third-party app domains here
 CORS_ORIGIN_WHITELIST = []
@@ -285,18 +302,15 @@ CACHES["staticfiles"] = {
 SOCIAL_AUTH_EDX_OAUTH2_SECRET = "10oHOutw7441uKBN8akXaCiJ"
 SOCIAL_AUTH_EDX_OAUTH2_URL_ROOT = "http://lms:8000"
 SOCIAL_AUTH_REDIRECT_IS_HTTPS = False  # scheme is correctly included in redirect_uri
-SESSION_COOKIE_NAME = "studio_session_id"
+SESSION_COOKIE_NAME = "sessionid"
 
 MAX_ASSET_UPLOAD_FILE_SIZE_IN_MB = 100
 
 FRONTEND_LOGIN_URL = LMS_ROOT_URL + '/login'
 FRONTEND_REGISTER_URL = LMS_ROOT_URL + '/register'
 
-# Enable "reindex" button
-FEATURES["ENABLE_COURSEWARE_INDEX"] = True
-
 # Create folders if necessary
-for folder in [LOG_DIR, MEDIA_ROOT, STATIC_ROOT, ORA2_FILEUPLOAD_ROOT]:
+for folder in [LOG_DIR, MEDIA_ROOT, STATIC_ROOT_BASE, ORA2_FILEUPLOAD_ROOT]:
     if not os.path.exists(folder):
         os.makedirs(folder, exist_ok=True)
 
@@ -324,7 +338,7 @@ WEBPACK_CONFIG_PATH = "webpack.dev.config.js"
 
 # MFE-specific settings
 
-COURSE_AUTHORING_MICROFRONTEND_URL = "http://staging.teak.talentsprint.com:2001/authoring"
+COURSE_AUTHORING_MICROFRONTEND_URL = "http://staging.teak.talentsprint.com:2001/course-authoring"
 CORS_ORIGIN_WHITELIST.append("http://staging.teak.talentsprint.com:2001")
 LOGIN_REDIRECT_WHITELIST.append("staging.teak.talentsprint.com:2001")
 CSRF_TRUSTED_ORIGINS.append("http://staging.teak.talentsprint.com:2001")

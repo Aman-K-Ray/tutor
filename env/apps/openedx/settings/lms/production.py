@@ -109,6 +109,10 @@ BULK_EMAIL_DEFAULT_FROM_EMAIL = ENV_TOKENS.get("BULK_EMAIL_DEFAULT_FROM_EMAIL", 
 API_ACCESS_MANAGER_EMAIL = ENV_TOKENS.get("API_ACCESS_MANAGER_EMAIL", ENV_TOKENS["CONTACT_EMAIL"])
 API_ACCESS_FROM_EMAIL = ENV_TOKENS.get("API_ACCESS_FROM_EMAIL", ENV_TOKENS["CONTACT_EMAIL"])
 
+
+# Determines which origins are trusted for unsafe requests eg. POST requests.
+CSRF_TRUSTED_ORIGINS = ENV_TOKENS.get('CSRF_TRUSTED_ORIGINS', [])
+
 # Get rid completely of coursewarehistoryextended, as we do not use the CSMH database
 INSTALLED_APPS.remove("lms.djangoapps.coursewarehistoryextended")
 DATABASE_ROUTERS.remove(
@@ -164,6 +168,14 @@ warnings.filterwarnings("ignore", category=RemovedInDjango51Warning)
 # DeprecationWarning: 'imghdr' is deprecated and slated for removal in Python 3.13
 warnings.filterwarnings("ignore", category=DeprecationWarning, module="pgpy.constants")
 
+warnings.filterwarnings("ignore", category=DeprecationWarning, module="wiki.plugins.links.wiki_plugin")
+warnings.filterwarnings("ignore", category=DeprecationWarning, module="boto.plugin")
+warnings.filterwarnings("ignore", category=DeprecationWarning, module="botocore.vendored.requests.packages.urllib3._collections")
+warnings.filterwarnings("ignore", category=DeprecationWarning, module="pkg_resources")
+warnings.filterwarnings("ignore", category=DeprecationWarning, module="fs")
+warnings.filterwarnings("ignore", category=DeprecationWarning, module="fs.opener")
+SILENCED_SYSTEM_CHECKS = ["2_0.W001", "fields.W903"]
+
 # Email
 EMAIL_USE_SSL = False
 # Forward all emails from edX's Automated Communication Engine (ACE) to django.
@@ -173,6 +185,8 @@ ACE_CHANNEL_TRANSACTIONAL_EMAIL = "django_email"
 EMAIL_FILE_PATH = "/tmp/openedx/emails"
 
 # Language/locales
+LOCALE_PATHS.append("/openedx/locale/contrib/locale")
+LOCALE_PATHS.append("/openedx/locale/user/locale")
 LANGUAGE_COOKIE_NAME = "openedx-language-preference"
 
 # Allow the platform to include itself in an iframe
@@ -218,15 +232,14 @@ JWT_AUTH["JWT_ISSUERS"] = [
 
 # Enable/Disable some features globally
 FEATURES["ENABLE_DISCUSSION_SERVICE"] = False
-FEATURES["PREVENT_CONCURRENT_LOGINS"] = False
+FEATURES["PREVENT_CONCURRENT_LOGINS"] = True
 FEATURES["ENABLE_CORS_HEADERS"] = True
 
 # CORS
 CORS_ALLOW_CREDENTIALS = True
 CORS_ORIGIN_ALLOW_ALL = False
 CORS_ALLOW_INSECURE = False
-# Note: CORS_ALLOW_HEADERS is intentionally not defined here, because it should
-# be consistent across deployments, and is therefore set in edx-platform.
+CORS_ALLOW_HEADERS = corsheaders_default_headers + ('use-jwt-cookie',)
 
 # Add your MFE and third-party app domains here
 CORS_ORIGIN_WHITELIST = []
@@ -273,7 +286,7 @@ FEATURES["ENABLE_EDXNOTES"] = True
 ######## End of settings common to LMS and CMS
 
 ######## Common LMS settings
-LOGIN_REDIRECT_WHITELIST = ["studio.staging.teak.talentsprint.com"]
+LOGIN_REDIRECT_WHITELIST = []
 
 # Better layout of honor code/tos links during registration
 REGISTRATION_EXTRA_FIELDS["terms_of_service"] = "hidden"
@@ -291,8 +304,8 @@ COURSE_ABOUT_VISIBILITY_PERMISSION = "see_about_page"
 OAUTH_ENFORCE_SECURE = False
 
 # Email settings
-DEFAULT_EMAIL_LOGO_URL = LMS_ROOT_URL + "/theming/asset/images/logo.png"
-BULK_EMAIL_SEND_USING_EDX_ACE = True
+DEFAULT_EMAIL_LOGO_URL = "https://static.talentsprint.com/iitk-logo.png"
+BULK_EMAIL_SEND_USING_EDX_ACE = False
 FEATURES["ENABLE_FOOTER_MOBILE_APP_LINKS"] = False
 
 # Branding
@@ -315,7 +328,7 @@ FEATURES["ENABLE_COURSEWARE_SEARCH"] = True
 FEATURES["ENABLE_DASHBOARD_SEARCH"] = True
 
 # Create folders if necessary
-for folder in [DATA_DIR, LOG_DIR, MEDIA_ROOT, STATIC_ROOT, ORA2_FILEUPLOAD_ROOT]:
+for folder in [DATA_DIR, LOG_DIR, MEDIA_ROOT, STATIC_ROOT_BASE, ORA2_FILEUPLOAD_ROOT]:
     if not os.path.exists(folder):
         os.makedirs(folder, exist_ok=True)
 
@@ -330,7 +343,7 @@ MFE_CONFIG_API_CACHE_TIMEOUT = 1
 FEATURES['ENABLE_AUTHN_MICROFRONTEND'] = True
 
 
-FEATURES['ENABLE_NEW_BULK_EMAIL_EXPERIENCE'] = True
+FEATURES['ENABLE_NEW_BULK_EMAIL_EXPERIENCE'] = False
 
 
 LEARNER_HOME_MFE_REDIRECT_PERCENTAGE = 100
@@ -353,7 +366,10 @@ CORS_ORIGIN_WHITELIST.append("https://staging.teak.talentsprint.com")
 SESSION_COOKIE_SECURE = True
 CSRF_COOKIE_SECURE = True
 SESSION_COOKIE_SAMESITE = "None"
-
+SOCIAL_AUTH_REDIRECT_IS_HTTPS = True
+SESSION_COOKIE_NAME = "sessionid"
+CSRF_COOKIE_SAMESITE = "None"
+#CSRF_COOKIE_HTTPONLY = True
 
 # CMS authentication
 IDA_LOGOUT_URI_LIST.append("https://studio.staging.teak.talentsprint.com/logout/")
@@ -384,6 +400,9 @@ MFE_CONFIG = {
     "STUDIO_BASE_URL": "https://studio.staging.teak.talentsprint.com",
     "USER_INFO_COOKIE_NAME": "user-info",
     "ACCESS_TOKEN_COOKIE_NAME": "edx-jwt-cookie-header-payload",
+    "ALLOW_PUBLIC_ACCOUNT_CREATION" : False,
+    "ENABLE_ACCOUNT_DELETION" : False,
+    "SHOW_REGISTRATION_LINKS": False
 }
 
 # MFE-specific settings
@@ -399,14 +418,15 @@ ACCOUNT_MICROFRONTEND_URL = "https://staging.teak.talentsprint.com/account/"
 MFE_CONFIG["ACCOUNT_SETTINGS_URL"] = ACCOUNT_MICROFRONTEND_URL
 
 
-
-MFE_CONFIG["COURSE_AUTHORING_MICROFRONTEND_URL"] = "https://staging.teak.talentsprint.com/authoring"
 MFE_CONFIG["ENABLE_ASSETS_PAGE"] = "true"
 MFE_CONFIG["ENABLE_HOME_PAGE_COURSE_API_V2"] = "true"
 MFE_CONFIG["ENABLE_PROGRESS_GRAPH_SETTINGS"] = "true"
 MFE_CONFIG["ENABLE_TAGGING_TAXONOMY_PAGES"] = "true"
 MFE_CONFIG["ENABLE_UNIT_PAGE"] = "true"
 MFE_CONFIG["MEILISEARCH_ENABLED"] = "true"
+MFE_CONFIG["ENABLE_NEW_EDITOR_PAGES"] = True
+MFE_CONFIG["ENABLE_PROGRESS_GRAPH_SETTINGS"] = True
+MFE_CONFIG["COURSE_AUTHORING_MICROFRONTEND_URL"] = "https://staging.teak.talentsprint.com/course-authoring"
 
 
 
@@ -417,19 +437,23 @@ DISCUSSIONS_MFE_FEEDBACK_URL = None
 
 
 WRITABLE_GRADEBOOK_URL = "https://staging.teak.talentsprint.com/gradebook"
-
+MFE_CONFIG["WRITABLE_GRADEBOOK_URL"] = WRITABLE_GRADEBOOK_URL
 
 
 LEARNER_HOME_MICROFRONTEND_URL = "https://staging.teak.talentsprint.com/learner-dashboard/"
+MFE_CONFIG["LEARNER_HOME_MICROFRONTEND_URL"] = LEARNER_HOME_MICROFRONTEND_URL
 
 
 
 LEARNING_MICROFRONTEND_URL = "https://staging.teak.talentsprint.com/learning"
+MFE_CONFIG["LEARNING_MICROFRONTEND_URL"] = LEARNING_MICROFRONTEND_URL
 MFE_CONFIG["LEARNING_BASE_URL"] = "https://staging.teak.talentsprint.com/learning"
 
-
+CUSTOM_ADMIN_DASHBOARD_URL = "https://staging.teak.talentsprint.com/cfad/"
+#MFE_CONFIG["CUSTOM_ADMIN_DASHBOARD_URL"] = CUSTOM_ADMIN_DASHBOARD_URL
 
 ORA_GRADING_MICROFRONTEND_URL = "https://staging.teak.talentsprint.com/ora-grading"
+MFE_CONFIG["ORA_GRADING_MICROFRONTEND_URL"] = ORA_GRADING_MICROFRONTEND_URL
 
 
 
@@ -439,14 +463,54 @@ MFE_CONFIG["ACCOUNT_PROFILE_URL"] = "https://staging.teak.talentsprint.com/profi
 
 
 COMMUNICATIONS_MICROFRONTEND_URL = "https://staging.teak.talentsprint.com/communications"
-MFE_CONFIG["SCHEDULE_EMAIL_SECTION"] = True
+MFE_CONFIG["SCHEDULE_EMAIL_SECTION"] = False
 
+CSRF_TRUSTED_ORIGINS.append("https://staging.teak.talentsprint.com")
+CORS_ORIGIN_WHITELIST.append("https://talentsprint.com")
 
+ALLOWED_HOSTS.append("staging.teak.talentsprint.com")
 LOGIN_REDIRECT_WHITELIST.append("staging.teak.talentsprint.com")
 CORS_ORIGIN_WHITELIST.append("https://staging.teak.talentsprint.com")
 CSRF_TRUSTED_ORIGINS.append("https://staging.teak.talentsprint.com")
 
+LOGIN_REDIRECT_WHITELIST.append("studio.staging.teak.talentsprint.com")
+CORS_ORIGIN_WHITELIST.append("https://studio.staging.teak.talentsprint.com")
+CSRF_TRUSTED_ORIGINS.append("https://studio.staging.teak.talentsprint.com")
 
+ALLOWED_HOSTS.append("notes.staging.teak.talentsprint.com")
+LOGIN_REDIRECT_WHITELIST.append("notes.staging.teak.talentsprint.com")
+CORS_ORIGIN_WHITELIST.append("https://notes.staging.teak.talentsprint.com")
+CSRF_TRUSTED_ORIGINS.append("https://notes.staging.teak.talentsprint.com")
 
 EDXNOTES_PUBLIC_API = "https://notes.staging.teak.talentsprint.com/api/v1"
 EDXNOTES_INTERNAL_API = "http://notes:8000/api/v1"
+
+MFE_CONFIG["LOGO_URL"] = "https://static.talentsprint.com/iitk-logo.png"
+MFE_CONFIG["LOGO_TRADEMARK_URL"] = "https://static.talentsprint.com/ipearl.png"
+MFE_CONFIG["LOGO_WHITE_URL"] = "https://static.talentsprint.com/iitk-logo.png"
+MFE_CONFIG["FAVICON_URL"] = "https://static.talentsprint.com/favicon.ico"
+
+#L360 LAST LOGIN SYNC
+LAST_LOGIN_L360_SYNC = {
+        "API_URL" : "https://staging.learner360.talentsprint.com/api/SyncStudentDataV1",
+        "API_ACCESS_KEY" : "9670a5574c59bc7ce9f87cc302801b593682bc9dae1510455607fc296d413fdf"
+        }
+#L360_SESSION_COOKIE
+L360_SESSION_COOKIE_CONFIG = {
+        "authDB" : "staging_qa",
+        "authLogin" : "learner360+api@talentsprint.com",
+        "authPassword" : "2071b1dadf5ee0f2d796bde62d79d320f675ca47fed18541201829424c350c9f",
+        "API_URL" : "https://staging.learner360.talentsprint.com/web/session/authenticate"
+        }
+
+#QUICKLINKS CACHE TIMEOUT
+QUICKLINKS_CACHE_TIMEOUT_IN_SECONDS = 300
+ALLOWED_IPS = ["88.80.190.37"]
+
+#PENDING_SUBMISSION_DETAILS_APIS
+PENDING_SUBMISSION_DETAILS_API_URLS = {
+        "GET_LEAD_DETAILS_API_URL":"https://staging.dashboard-backend.talentsprint.com/forms/get_lead_details",
+        "OAUTH_TOKEN_URL":"https://staging.dashboard-backend.talentsprint.com/forms/v1/oauth2/generate"
+        }
+
+
